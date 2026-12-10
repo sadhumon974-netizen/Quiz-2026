@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ml"><head><meta charset="utf-8"><title>ലൈവ് ക്വിസ്</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--tx:#fff;--mu:#b9b8e6;--gold:#d9a92c;--card:rgba(255,255,255,.1);--bd:rgba(255,255,255,.2)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Malayalam","Nirmala UI","Kartika",Roboto,sans-serif;line-height:1.4;
+background:radial-gradient(1100px 600px at 15% -10%,#2a2a9a 0,transparent 60%),radial-gradient(800px 500px at 100% 0,#8a6a12 0,transparent 55%),#0e0d36;background-attachment:fixed}
+.w{max-width:720px;margin:0 auto;padding:14px}body.bd .w{max-width:1000px}
+.hd{width:100%;display:block;border-radius:14px;margin-bottom:12px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+h1{font-size:18px;margin:0 0 12px;display:flex;justify-content:space-between;color:var(--gold)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:12px;backdrop-filter:blur(6px)}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:11px 16px;background:var(--gold);color:#121144;font-weight:700}
+button.g{background:transparent;color:var(--gold);border:1px solid var(--gold)}button:disabled{cursor:default}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+input[type=text]{font:inherit;width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);background:rgba(255,255,255,.12);color:#fff}
+input::placeholder{color:var(--mu)}
+.opt{display:block;width:100%;text-align:left;margin:9px 0;color:#fff;border:3px solid transparent;padding:16px;border-radius:12px;font-size:18px;font-weight:600}
+.c0{background:#e5304a}.c1{background:#2f6fe0}.c2{background:#c98a00}.c3{background:#1fa353}
+.opt.sel{border-color:#fff}.opt.ok{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35)}.opt.dim{opacity:.4}.opt.bad{opacity:.5;text-decoration:line-through}
+button.opt:disabled{opacity:1}button.opt.sel:disabled{opacity:1}
+.q{font-size:24px;font-weight:800;margin:6px 0 12px}.mu{color:var(--mu);font-size:14px}
+.tm{height:12px;border-radius:8px;background:rgba(255,255,255,.18);overflow:hidden;margin:8px 0}.tm i{display:block;height:100%;background:var(--gold);width:100%;transition:width .25s linear}
+.big{font-size:30px;font-weight:800;text-align:center}
+.row{display:flex;gap:10px;padding:10px 8px;border-bottom:1px solid var(--bd);align-items:center}.row:last-child{border:0}
+.row.me{background:rgba(217,169,44,.25);border-radius:10px}
+.rk{width:36px;font-weight:800}.nm{flex:1}.pt{font-weight:800;color:var(--gold)}.gn{color:#7be3a0;font-size:14px}
+.bdv .row{font-size:28px;padding:14px 10px}.bdv .rk{width:60px}.bdv .gn{font-size:20px}
+.ed{border:1px dashed var(--bd);border-radius:10px;padding:10px;margin-bottom:10px}.ed input[type=text]{margin:4px 0}.ed label{display:flex;gap:6px;align-items:center}
+#qr,#qr2{display:flex;justify-content:center;padding:10px;background:#fff;border-radius:12px;width:fit-content;margin:10px auto}
+.lbl{margin:10px 0 4px;font-weight:700}a.btn{display:inline-block;margin-top:8px;color:var(--gold)}
+</style></head><body><div class="w">
+<img class="hd" src="header.png" alt="" onerror="this.remove()">
+<h1 id="h1"><span>🎯 ലൈവ് ക്വിസ്</span><span class="mu" id="who"></span></h1>
+<div id="host" hidden>
+ <div class="bar" id="ctl"></div>
+ <div class="card"><b>📱 കളിക്കാർക്ക് ചേരാൻ</b><div id="qr"></div><input type="text" id="url" readonly onclick="this.select()">
+  <div class="lbl">📺 ലീഡർബോർഡ് സ്ക്രീൻ (പ്രൊജക്ടറിന്)</div><input type="text" id="url2" readonly onclick="this.select()"><a class="btn" id="open2" target="_blank">ലീഡർബോർഡ് സ്ക്രീൻ തുറക്കുക ↗</a></div>
+ <div class="card" id="editor" hidden></div>
+</div>
+<div id="main"><div class="card mu">കണക്ട് ചെയ്യുന്നു…</div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),T=40000;
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const DEF=[{q:"ഖത്തറിന്റെ തലസ്ഥാനം ഏത്?",o:["ദോഹ","ദുബായ്","മസ്കറ്റ്","മനാമ"],a:0},
+{q:"ചുവന്ന ഗ്രഹം എന്നറിയപ്പെടുന്നത് ഏത്?",o:["ശുക്രൻ","ചൊവ്വ","വ്യാഴം","ശനി"],a:1},
+{q:"ഒരു ഫുട്ബോൾ ടീമിൽ കളത്തിൽ എത്ര കളിക്കാർ ഉണ്ടാകും?",o:["9","10","11","12"],a:2},
+{q:"ഏറ്റവും വലിയ സമുദ്രം ഏത്?",o:["അറ്റ്ലാന്റിക്","ഇന്ത്യൻ","ആർട്ടിക്","പസഫിക്"],a:3},
+{q:"കേരളത്തിന്റെ തലസ്ഥാനം ഏത്?",o:["തിരുവനന്തപുരം","കൊച്ചി","കോഴിക്കോട്","തൃശ്ശൂർ"],a:0}];
+const room=location.hash.slice(1), watch=/[?&]board/.test(location.search);
+if(room) player(); else hostApp();
+
+/* ===== HOST ===== */
+function hostApp(){
+ $("who").textContent="ഹോസ്റ്റ്";$("host").hidden=false;
+ let Qs; try{Qs=JSON.parse(LS.get("quiz_qs_ml"))}catch(e){} if(!Qs||!Qs.length)Qs=DEF;
+ const G={phase:"lobby",q:0,seq:0,endAt:0,rem:T,Qs}, PL={}, W=new Set(); let editing=false;
+ let id=LS.get("quiz_room"); if(!id){id="q"+Math.random().toString(36).slice(2,8);LS.set("quiz_room",id);}
+ const peer=new Peer(id);
+ peer.on("error",e=>{ if(e.type==="unavailable-id"){LS.set("quiz_room","");location.reload();} else $("main").innerHTML='<div class="card">കണക്ഷൻ പിശക്: '+esc(e.type)+'</div>'; });
+ peer.on("open",()=>{ const base=location.href.split("#")[0].split("?")[0], u=base+"#"+id, u2=base+"?board#"+id;
+  $("url").value=u;$("url2").value=u2;$("open2").href=u2;$("qr").innerHTML="";new QRCode($("qr"),{text:u,width:200,height:200});render(); });
+ peer.on("connection",c=>{ c.on("data",m=>{
+   if(m.t==="watch"){W.add(c);c.send(snap(null));}
+   if(m.t==="join"){ const p=PL[m.pid]||(PL[m.pid]={pid:m.pid,score:0,ans:{}}); p.name=String(m.name||"കളിക്കാരൻ").slice(0,20); p.conn=c; send(p); renderAll(); }
+   if(m.t==="ans"){ const p=PL[m.pid]; if(p) answer(p,+m.c); } }); });
+ const alive=p=>p.conn&&p.conn.open;
+ const rem=()=>G.phase==="question"?Math.max(0,G.endAt-Date.now()):G.rem;
+ const board=()=>Object.values(PL).sort((a,b)=>b.score-a.score).map(p=>({n:p.name,s:p.score,g:(p.ans[G.q]||{}).p||0,id:p.pid}));
+ function snap(p){const q=G.Qs[G.q],a=p&&p.ans[G.q],show=G.phase==="board"||G.phase==="final";
+  return{t:"s",phase:G.phase,q:G.q,n:G.Qs.length,qt:q.q,o:q.o,rem:rem(),seq:G.seq,board:board(),correct:show?q.a:null,
+   me:p?{id:p.pid,score:p.score,ans:a||null}:null,done:Object.values(PL).filter(x=>x.ans[G.q]).length,total:Object.keys(PL).length};}
+ function send(p){ if(alive(p)) p.conn.send(snap(p)); }
+ function renderAll(){ Object.values(PL).forEach(send); W.forEach(c=>{if(c.open)c.send(snap(null));}); render(); }
+ function answer(p,c){ if(G.phase!=="question"||p.ans[G.q])return; const r=rem(); if(r<=0)return;
+   const pts=c===G.Qs[G.q].a?100+Math.round(100*r/T):0; p.ans[G.q]={c,p:pts}; p.score+=pts; renderAll(); }
+ function startQ(q){G.phase="question";G.q=q;G.seq++;G.rem=T;G.endAt=Date.now()+T;renderAll();}
+ function act(a){
+  if(a==="start")startQ(0);
+  if(a==="pause"){G.rem=rem();G.phase="paused";renderAll();}
+  if(a==="resume"){G.phase="question";G.seq++;G.endAt=Date.now()+G.rem;renderAll();}
+  if(a==="board"){G.phase="board";renderAll();}
+  if(a==="next"){G.q<G.Qs.length-1?startQ(G.q+1):(G.phase="final",renderAll());}
+  if(a==="edit"){editing=!editing;drawEd();}
+  if(a==="reset"&&confirm("സ്കോറുകൾ റീസെറ്റ് ചെയ്യട്ടെ?")){Object.values(PL).forEach(p=>{p.score=0;p.ans={}});G.phase="lobby";G.q=0;G.seq++;renderAll();}
+ }
+ function drawEd(){const e=$("editor");e.hidden=!editing;if(!editing)return;
+  e.innerHTML="<b>ചോദ്യങ്ങൾ എഡിറ്റ് ചെയ്യുക</b> <span class='mu'>(ഉടൻ മാറും)</span>"+G.Qs.map((x,i)=>'<div class="ed"><input type="text" data-q="'+i+'" value="'+esc(x.q)+'">'+
+   x.o.map((o,j)=>'<label><input type="radio" name="c'+i+'" value="'+j+'"'+(x.a===j?" checked":"")+'><input type="text" data-o="'+i+'-'+j+'" value="'+esc(o)+'"></label>').join("")+'</div>').join("")+'<button id="sv">സേവ് ചെയ്യുക</button>';
+  $("sv").onclick=()=>{G.Qs=G.Qs.map((x,i)=>({q:e.querySelector('[data-q="'+i+'"]').value,o:x.o.map((_,j)=>e.querySelector('[data-o="'+i+'-'+j+'"]').value),a:+(e.querySelector('input[name="c'+i+'"]:checked')||{value:x.a}).value}));
+   LS.set("quiz_qs_ml",JSON.stringify(G.Qs));editing=false;drawEd();renderAll();};}
+ function render(){
+  const ph=G.phase,b=(a,t,g)=>'<button data-a="'+a+'"'+(g?' class="g"':"")+'>'+t+'</button>';
+  $("ctl").innerHTML=(ph==="lobby"?b("start","▶ ക്വിസ് തുടങ്ങുക"):"")+(ph==="question"?b("pause","⏸ നിർത്തിവയ്ക്കുക")+b("board","ലീഡർബോർഡ് കാണിക്കുക"):"")+(ph==="paused"?b("resume","▶ തുടരുക"):"")+
+   (ph==="board"?b("next",G.q<G.Qs.length-1?"അടുത്ത ചോദ്യം ➜":"അവസാന ഫലം 🏁"):"")+b("edit","✏️ എഡിറ്റ്",1)+b("reset","↺ റീസെറ്റ്",1);
+  $("ctl").querySelectorAll("button").forEach(x=>x.onclick=()=>act(x.dataset.a));
+  $("main").innerHTML=view(snap(null),true); }
+ setInterval(()=>{ if(G.phase==="question"&&rem()<=0){G.phase="board";renderAll();} tick(rem()); },250);
+}
+
+/* ===== PLAYER / BOARD SCREEN ===== */
+function player(){
+ let pid=LS.get("quiz_pid"); if(!pid){pid="p"+Math.random().toString(36).slice(2,10);LS.set("quiz_pid",pid);}
+ let conn,S=null,endAt=0,seq=-1,name=LS.get("quiz_name")||"";
+ if(watch){document.body.classList.add("bd");$("who").textContent="📺";} else $("who").textContent="കളിക്കാരൻ";
+ const peer=new Peer();
+ function connect(){ conn=peer.connect(room,{reliable:true});
+  conn.on("open",()=>conn.send(watch?{t:"watch"}:{t:"join",pid,name}));
+  conn.on("data",m=>{S=m;if(m.seq!==seq){seq=m.seq;endAt=Date.now()+m.rem;}draw();});
+  conn.on("close",()=>{$("main").innerHTML='<div class="card">കണക്ഷൻ നഷ്ടപ്പെട്ടു. വീണ്ടും ശ്രമിക്കുന്നു…</div>';setTimeout(connect,2000);}); }
+ function ask(){ $("main").innerHTML='<div class="card"><p class="q">ക്വിസിൽ ചേരുക</p><input type="text" id="nm" maxlength="20" placeholder="നിങ്ങളുടെ പേര്" value="'+esc(name)+'"><p><button id="jb">ചേരുക</button></p></div>';
+  $("jb").onclick=()=>{const v=$("nm").value.trim();if(!v)return;name=v;LS.set("quiz_name",v);$("main").innerHTML='<div class="card">ചേരുന്നു…</div>';connect();}; }
+ peer.on("open",()=>{ (watch||name)?connect():ask(); });
+ peer.on("error",e=>{$("main").innerHTML='<div class="card">ക്വിസിലേക്ക് കണക്ട് ചെയ്യാൻ കഴിഞ്ഞില്ല ('+esc(e.type)+'). ലിങ്ക് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.</div>';});
+ function draw(){ $("main").innerHTML=watch?boardScreen(S):view(S,false);
+  $("main").querySelectorAll("[data-j]").forEach(x=>x.onclick=()=>{ if(S.me&&!S.me.ans&&S.phase==="question"){conn.send({t:"ans",pid,c:+x.dataset.j});} }); }
+ setInterval(()=>{ if(!S||watch)return; tick(S.phase==="question"?Math.max(0,endAt-Date.now()):(S.phase==="paused"?S.rem:T)); },250);
+}
+
+/* ===== SHARED VIEWS ===== */
+function tick(r){const t=$("tm"),b=$("bar");if(t)t.textContent=Math.ceil(r/1000);if(b)b.style.width=(r/T*100)+"%";}
+function lb(S,last,n){return '<div class="card"><b>🏆 ലീഡർബോർഡ്</b>'+(S.board.length?S.board.slice(0,n||10).map((p,i)=>
+  '<div class="row'+(S.me&&p.id===S.me.id?" me":"")+'"><span class="rk">'+(["🥇","🥈","🥉"][i]||i+1)+'</span><span class="nm">'+esc(p.n)+'</span>'+(last&&p.g?'<span class="gn">+'+p.g+'</span>':"")+'<span class="pt">'+p.s+'</span></div>').join(""):'<p class="mu">ആരും ചേർന്നിട്ടില്ല</p>')+'</div>';}
+function boardScreen(S){
+ const t={lobby:S.total+" പേർ ചേർന്നു · തുടങ്ങാൻ കാത്തിരിക്കുന്നു…",question:"ചോദ്യം "+(S.q+1)+" / "+S.n+" നടക്കുന്നു · "+S.done+"/"+S.total+" പേർ ഉത്തരം നൽകി",
+  paused:"⏸ നിർത്തിവച്ചു",board:"ചോദ്യം "+(S.q+1)+" കഴിഞ്ഞു",final:"🏁 അവസാന ഫലം"}[S.phase];
+ return '<div class="bdv"><div class="big" style="margin-bottom:12px">'+t+'</div>'+lb(S,S.phase==="board",10)+'</div>';
+}
+function view(S,host){
+ const ph=S.phase,L="ABCD";
+ if(ph==="lobby") return '<div class="card big">തുടങ്ങാൻ കാത്തിരിക്കുന്നു…<div class="mu" style="font-size:16px">'+S.total+' പേർ ചേർന്നു · '+S.n+' ചോദ്യങ്ങൾ · ഓരോന്നിനും 40 സെക്കൻഡ്</div></div>'+(S.total?lb(S):"");
+ if(ph==="final") return '<div class="card big">🏁 അവസാന ഫലം</div>'+lb(S);
+ if(ph==="board"){const a=S.me&&S.me.ans;
+  return '<div class="card"><div class="mu">ചോദ്യം '+(S.q+1)+' · ഉത്തരം</div><div class="q">'+esc(S.qt)+'</div>'+S.o.map((o,j)=>'<div class="opt c'+j+' '+(j===S.correct?"ok":(a&&a.c===j?"bad":"dim"))+'">'+(j===S.correct?"✓ ":"")+L[j]+". "+esc(o)+'</div>').join("")+
+   (!host?'<p><b>'+(a&&a.p?"✅ ശരി! +"+a.p+" പോയിന്റ്":(a?"❌ തെറ്റ്":"⏱ ഉത്തരം നൽകിയില്ല"))+'</b></p>':"")+'</div>'+lb(S,true);}
+ const a=S.me&&S.me.ans;
+ return '<div class="card"><div class="mu">ചോദ്യം '+(S.q+1)+' / '+S.n+(ph==="paused"?" · ⏸ നിർത്തിവച്ചു":"")+'</div><div class="q">'+esc(S.qt)+'</div><div class="tm"><i id="bar"></i></div>'+
+  '<div class="mu"><span id="tm"></span> സെക്കൻഡ് ബാക്കി · '+S.done+'/'+S.total+' പേർ ഉത്തരം നൽകി</div>'+
+  S.o.map((o,j)=>'<button class="opt c'+j+(a&&a.c===j?" sel":"")+'" data-j="'+j+'"'+((host||a||ph==="paused")?" disabled":"")+'>'+L[j]+". "+esc(o)+'</button>').join("")+
+  (a?'<p class="mu">✅ ഉത്തരം രേഖപ്പെടുത്തി. മറ്റുള്ളവരെ കാത്തിരിക്കൂ…</p>':"")+'</div>';
+}
+</script></body></html>
